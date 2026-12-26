@@ -81,7 +81,7 @@ root="$WORK/root"
 exporters="$WORK/exporters-$HORIZON_COMMIT"
 if [ ! -f "$exporters/manifest.json" ]; then
   : "${JAVA25_HOME:?set JAVA25_HOME to a JDK 25 to compile the exporters}"
-  python3 -I "$here/tools/fetch_minecraft.py" "$WORK/mc"
+  python3 -I "$here/tools/fetch_minecraft.py" "$WORK/mc" "$src/research-lock.json"
   (cd "$src" && CARGO_TARGET_DIR="$WORK/target-host" cargo build --release -p horizon-prepare --bin horizon-prepare)
   host="$WORK/target-host/release/horizon-prepare"
   scratch="$WORK/exporters-root"

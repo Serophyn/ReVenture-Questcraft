@@ -2,7 +2,11 @@
 Linux x86_64) plus the server jar, to compile Horizon's exporters against. For this build machine
 only: nothing here is redistributed.
 
-usage: python3 -I mcfetch.py OUT_DIR"""
+usage: python3 -I fetch_minecraft.py OUT_DIR [RESEARCH_LOCK]
+
+With Horizon's research-lock.json, the version file is the one Horizon was made against (its
+manifest_sha1, from Mojang's content-addressed packages), not whatever the version manifest names
+today: Mojang republishes it, and Horizon refuses a copy it does not know."""
 import hashlib, json, os, sys, time, urllib.request
 
 out = sys.argv[1]
@@ -30,10 +34,15 @@ def fetch(url, path, sha1):
     open(path, "wb").write(data)
 
 
-manifest = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
-entry = next(v for v in manifest["versions"] if v["id"] == VERSION)
 vdir = os.path.join(out, "versions", VERSION)
-fetch(entry["url"], os.path.join(vdir, VERSION + ".json"), entry["sha1"])
+if len(sys.argv) > 2:
+    pinned = json.load(open(sys.argv[2]))["minecraft"]["manifest_sha1"]
+    url = f"https://piston-meta.mojang.com/v1/packages/{pinned}/{VERSION}.json"
+    fetch(url, os.path.join(vdir, VERSION + ".json"), pinned)
+else:
+    manifest = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
+    entry = next(v for v in manifest["versions"] if v["id"] == VERSION)
+    fetch(entry["url"], os.path.join(vdir, VERSION + ".json"), entry["sha1"])
 info = json.load(open(os.path.join(vdir, VERSION + ".json")))
 fetch(info["downloads"]["client"]["url"], os.path.join(vdir, VERSION + ".jar"), info["downloads"]["client"]["sha1"])
 fetch(info["downloads"]["server"]["url"], os.path.join(out, "server.jar"), info["downloads"]["server"]["sha1"])

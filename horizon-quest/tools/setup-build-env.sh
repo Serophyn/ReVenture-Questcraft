@@ -66,6 +66,22 @@ if [ ! -f "$templates/android_source.zip" ]; then
   rm templates.tpz
 fi
 
+# --- Gradle: Maven Central through Google's mirror of it first (Central answers busy build machines
+# with 429 Too Many Requests)
+mkdir -p "$HOME/.gradle/init.d"
+cat > "$HOME/.gradle/init.d/central-mirror.gradle" <<'EOF'
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven { url mirror }
+    // builds that take every dependency from the settings' repositories (Pojlib's)
+    settings.dependencyResolutionManagement.repositories.maven { url mirror }
+}
+allprojects {
+    buildscript.repositories.maven { url mirror }
+    repositories.maven { url mirror }
+}
+EOF
+
 # --- Rust
 rustup toolchain install 1.100.0 --profile minimal --target aarch64-linux-android >/dev/null
 command -v cargo-ndk >/dev/null || cargo install cargo-ndk --locked >/dev/null
