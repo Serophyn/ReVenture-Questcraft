@@ -210,4 +210,14 @@ edit(vr_lib, '''            &enabled,
             &platform,
         )
         .map_err(|e| format!("OpenXR instance (is SteamVR running?): {e}"))?;''')
+# --- the eyes' size on a Quest: Horizon draws the whole world for each eye, and at the runtime's
+# recommended size (1680x1760 on a Quest 3) that is too much for its GPU. QuestCraft's VR activity
+# sets HORIZON_XR_SCALE (0.75); Visor mode keeps its own setting.
+edit(crates / "horizon-client/src/game/vr/vr_settings.rs",
+     "    horizon_vr::set_render_scale(if s.visor { s.render_scale } else { 1.0 });",
+     '''    let device_scale = std::env::var("HORIZON_XR_SCALE")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(1.0);
+    horizon_vr::set_render_scale(if s.visor { s.render_scale } else { device_scale });''')
 print("patched", horizon)
