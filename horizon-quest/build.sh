@@ -4,10 +4,12 @@
 # horizon-prepare and the `java` it starts (dist/arm64-v8a, not committed) and Horizon's release files
 # the preparer reads (root.zip). godot-launcher/build-apk.sh puts them in the launcher's APK.
 #
-# Horizon is fetched at the pinned commit into work/horizon, patches/ is applied (an Android entry
-# for its game: arguments and event loop, and no system clipboard), and crate/ becomes its
-# crates/horizon-quest: the library Android's NativeActivity loads, which starts Horizon's own
-# game (horizon-client's entry).
+# Horizon is fetched at the pinned commit into work/horizon (the one the Vivecraft port was made against),
+# vivecraft-port/ goes in (v1nx0's Vivecraft for Horizon, LGPL-3.0: its OpenXR, its game side and its hooks
+# patch), tools/patch_android.py makes it and the game work on Android (arguments, event loop, clipboard,
+# the OpenXR loader and instance), patches/ is applied (horizon-prepare's Java), and crate/ becomes its
+# crates/horizon-quest: the library Android's NativeActivity loads, which starts Horizon's own game
+# (horizon-game's main), in VR when the launcher asks for it.
 #
 # Needs: Rust 1.100 (rustup, with the aarch64-linux-android target; RUST_TOOLCHAIN for another), cargo-ndk, the Android NDK, and the first time a
 # JDK 25 (JAVA25_HOME) to compile Horizon's exporters. Override: ANDROID_HOME, ANDROID_NDK_HOME, WORK,
@@ -16,13 +18,13 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 HORIZON_REPO="https://github.com/horizon-rust/horizon.git"
-HORIZON_COMMIT="f4d8d62c31ec2b08046faded7bef1b476783f319"
+HORIZON_COMMIT="6d765e0ea3207d5dddeee87b0c64e09222767993"
 WORK="${WORK:-$here/work}"
 PROFILE="${PROFILE:-release}"
 # Rust 1.98 or newer: older standard libraries have no file locks on Android ("try_lock() not supported"), which the
 # preparer and the game's worlds use
 RUST="+${RUST_TOOLCHAIN:-1.100.0}"
-ANDROID_HOME="${ANDROID_HOME:-/tmp/claude-0/android-sdk}"
+ANDROID_HOME="${ANDROID_HOME:-/home/user/qc-tools/android-sdk}"
 ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}"
 export ANDROID_HOME ANDROID_NDK_HOME
 # Horizon's `fast` profile keeps an incremental cache, gigabytes for a crate this size: not here
@@ -41,22 +43,22 @@ if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null)" != "$HORIZON_COMM
 fi
 git -C "$src" checkout -q -f "$HORIZON_COMMIT"
 git -C "$src" clean -q -fd -e target
+# the Vivecraft port (vivecraft-port/README.md): its OpenXR crate, its game side, and its hooks into Horizon
+port="$here/vivecraft-port"
+cp -r "$port/horizon-vr" "$src/crates/horizon-vr"
+cp -r "$port/game-vr" "$src/crates/horizon-client/src/game/vr"
+git -C "$src" apply "$port/horizon-hooks.patch"
+# Android: the game's entry, and the port's OpenXR on a Quest
+python3 -I "$here/tools/patch_android.py" "$src"
 for patch in "$here"/patches/*.patch; do
   git -C "$src" apply "$patch"
 done
-# the headset: the renderer draws for it (patches/xr.rs), the player looks where the head does
-python3 -I "$here/tools/patch_xr_renderer.py" "$src" "$here/patches"
-python3 -I "$here/tools/patch_xr_game.py" "$src"
 
-# 2. crates/horizon-quest: the library that starts Horizon's game (horizon-client's entry), and
-#    crates/horizon-xr: QuestCraft's OpenXR core, the headset it draws for
+# 2. crates/horizon-quest: the library that starts Horizon's game (horizon-game's main)
 crate="$src/crates/horizon-quest"
 mkdir -p "$crate/src"
 cp "$here/crate/Cargo.toml" "$crate/Cargo.toml"
 cp "$here/crate/src/lib.rs" "$crate/src/lib.rs"
-rm -rf "$src/crates/horizon-xr" && cp -r "$here/xr" "$src/crates/horizon-xr"
-grep -q '"crates/horizon-xr"' "$src/Cargo.toml" ||
-  sed -i 's#    "crates/horizon-quest",#    "crates/horizon-quest",\n    "crates/horizon-xr",#' "$src/Cargo.toml"
 
 # 3. For the Quest (arm64): the game's library, and horizon-prepare, which prepares its resources on the headset
 #    (a program: named lib*.so so that Android installs it with the libraries, where programs may be started)

@@ -14,15 +14,13 @@ path = "src/lib.rs"
 
 [features]
 default = ["audio"]
-audio = ["horizon-client/audio"]
+audio = ["horizon-game/audio"]
 
 [dependencies]
-# Not its controllers (gilrs, the DualSense's HID): the Quest's come through OpenXR.
+# The game as the desktop executable runs it (horizon-game's main), without the desktop's controllers (gilrs, the
+# DualSense's HID): the Quest's come through OpenXR (horizon-vr, the Vivecraft port's).
+horizon-game = { path = "../horizon-game", default-features = false, features = ["horizon-extras"] }
 horizon-client = { path = "../horizon-client", default-features = false, features = ["horizon-extras"] }
-horizon-threads = { path = "../horizon-threads" }
-# the headset: QuestCraft's OpenXR core, installed as the renderer's (horizon_client_render::xr)
-horizon-xr = { path = "../horizon-xr" }
-horizon-client-render = { path = "../horizon-client-render", default-features = false }
 log = "0.4"
 
 [target.'cfg(target_os = "android")'.dependencies]

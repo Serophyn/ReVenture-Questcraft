@@ -1,15 +1,13 @@
 //! Horizon on Meta Quest (QuestCraft): the game, started by Android's NativeActivity.
 //!
-//! Horizon's own game (horizon-client's entry) runs unchanged but for its arguments and event
-//! loop, which on Android come from this entry point (`horizon_client::game::ANDROID`, the change
-//! patches/ makes for it).
+//! Horizon's own game (horizon-game's main, as the desktop executable starts it) runs unchanged
+//! but for its arguments and event loop, which on Android come from this entry point
+//! (`horizon_client::game::ANDROID`, from tools/patch_android.py). In VR it is the Vivecraft port's
+//! (vivecraft-port/), which Horizon starts when `HORIZON_VR` is set.
 #![cfg(target_os = "android")]
 
 use std::path::Path;
 use winit::platform::android::activity::AndroidApp;
-
-#[global_allocator]
-static ALLOCATOR: horizon_threads::Allocator = horizon_threads::ALLOCATOR;
 
 /// The prepared resources' version (research-lock.json's).
 const VERSION: &str = "26.3";
@@ -28,16 +26,14 @@ fn android_main(app: AndroidApp) {
         .unwrap_or_else(|| standalone_args(&app));
     let (args, vr) = without_flag(args, "--vr");
     let _ = horizon_client::game::ANDROID.set((app, args));
-    // The headset (QuestCraft's OpenXR core), which the renderer then draws for; started as the
-    // renderer starts. Without one the game is on the window (a panel on the Quest).
+    // VR: the Vivecraft port's OpenXR, which the renderer opens its device through. Without it the
+    // game is on the window (a panel on the Quest).
     if vr {
-        horizon_client_render::xr::install_with(|| {
-            horizon_xr::Xr::start("Horizon")
-                .map(|xr| Box::new(xr) as Box<dyn horizon_client_render::xr::Headset>)
-        });
+        // Safety: before the game starts any thread that reads the environment.
+        unsafe { std::env::set_var("HORIZON_VR", "1") };
     }
-    // Logging, the crash handler and the game, as the desktop executable starts them
-    horizon_client::entry::main();
+    // Logging, the crash handler, the mods' host and the game, as the desktop executable starts them
+    horizon_game::main();
 }
 
 /// Started on its own (Horizon-quest.apk): the app's folder on shared storage
