@@ -32,6 +32,7 @@ public final class Presenter {
     private static GameFramebuffer framebuffer;
     private static ScreenXR screen;
     private static boolean screenTried;
+    private static int waitingForGameVR;
 
     private Presenter() {
     }
@@ -101,6 +102,10 @@ public final class Presenter {
             Framebuffers.bind(Framebuffers.FRAMEBUFFER, framebuffer.framebuffer);
             return;
         }
+        // a game with VR of its own (ReVenture) owns the headset: the screen only if that VR could not start
+        String gameVR = System.getProperty("questcraft.legacy.gamevr.state", "");
+        if (gameVR.equals("active")) return;
+        if (gameVR.equals("pending") && ++waitingForGameVR < 1200) return;
         if (!screenTried) {
             screenTried = true;
             screen = ScreenXR.start(framebuffer.width, framebuffer.height);

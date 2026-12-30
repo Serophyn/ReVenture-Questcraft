@@ -146,7 +146,7 @@ public final class LauncherApi {
             return array.toString();
         }
         if (ml == ModLoader.REVENTURE) {
-            array.add(MinecraftInstances.Instance.SCREEN);
+            array.add(MinecraftInstances.Instance.VR);
             return array.toString();
         }
         if (ml == ModLoader.HORIZON) {

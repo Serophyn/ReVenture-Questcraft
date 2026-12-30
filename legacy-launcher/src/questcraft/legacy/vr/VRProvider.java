@@ -1,7 +1,7 @@
 package questcraft.legacy.vr;
 
 /** Where the picture goes and the poses come from: the headset (OpenXR) or the desktop check ({@link VRSim}). */
-interface VRProvider {
+public interface VRProvider {
     /** Starts, with the game's GL context current. False if it cannot (the reason is in the log). */
     boolean start();
 

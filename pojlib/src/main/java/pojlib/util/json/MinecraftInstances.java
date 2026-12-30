@@ -147,7 +147,7 @@ public class MinecraftInstances {
         public String vrModName() {
             if (loader() == ModLoader.RISUGAMI) return pojlib.install.RisugamiModLoader.hasVR(versionName) ? VR : SCREEN;
             if (loader() == ModLoader.HORIZON) return horizonInVr() ? VR : SCREEN;
-            if (loader() == ModLoader.REVENTURE) return SCREEN;
+            if (loader() == ModLoader.REVENTURE) return VR;
             return usesVisor() ? "Visor" : "Vivecraft";
         }
 

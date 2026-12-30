@@ -37,6 +37,9 @@ import org.lwjgl.openxr.XrFrameState;
 import org.lwjgl.openxr.XrFrameWaitInfo;
 import org.lwjgl.openxr.XrGraphicsBindingOpenGLESAndroidKHR;
 import org.lwjgl.openxr.XrGraphicsRequirementsOpenGLESKHR;
+import org.lwjgl.openxr.XrHapticActionInfo;
+import org.lwjgl.openxr.XrHapticBaseHeader;
+import org.lwjgl.openxr.XrHapticVibration;
 import org.lwjgl.openxr.XrInstance;
 import org.lwjgl.openxr.XrInstanceCreateInfo;
 import org.lwjgl.openxr.XrInstanceCreateInfoAndroidKHR;
@@ -74,7 +77,7 @@ import questcraft.legacy.xr.GlesBlit;
  * OpenXR's stage space (the floor at y 0), a swapchain for each eye, and the Quest controllers. (One swapchain with a
  * layer an eye showed only the left eye on the Quest: the copy into the second layer did not arrive.)
  */
-final class VRSessionXR implements VRProvider {
+public final class VRSessionXR implements VRProvider {
     private static final String TOUCH = "/interaction_profiles/oculus/touch_controller";
     private static final String[] HANDS = {"/user/hand/left", "/user/hand/right"};
     /** The eyes are drawn at this part of the headset's recommended size: the old game's GL is slow on the headset */
@@ -95,6 +98,7 @@ final class VRSessionXR implements VRProvider {
             menu, leftClick, rightClick;
     private final XrAction[] aim = new XrAction[2], grip = new XrAction[2];
     private boolean running, frameBegun;
+    private final XrAction[] haptics = new XrAction[2];
     private long displayTime;
     private GlesBlit blit;
 
@@ -246,6 +250,7 @@ final class VRSessionXR implements VRProvider {
                 String side = hand == 0 ? "left" : "right";
                 aim[hand] = action("aim_" + side, XR10.XR_ACTION_TYPE_POSE_INPUT);
                 grip[hand] = action("grip_" + side, XR10.XR_ACTION_TYPE_POSE_INPUT);
+                haptics[hand] = action("haptic_" + side, XR10.XR_ACTION_TYPE_VIBRATION_OUTPUT);
             }
 
             Object[][] bindings = {
@@ -257,7 +262,8 @@ final class VRSessionXR implements VRProvider {
                     {menu, HANDS[0] + "/input/menu/click"},
                     {leftClick, HANDS[0] + "/input/thumbstick/click"}, {rightClick, HANDS[1] + "/input/thumbstick/click"},
                     {aim[0], HANDS[0] + "/input/aim/pose"}, {aim[1], HANDS[1] + "/input/aim/pose"},
-                    {grip[0], HANDS[0] + "/input/grip/pose"}, {grip[1], HANDS[1] + "/input/grip/pose"}};
+                    {grip[0], HANDS[0] + "/input/grip/pose"}, {grip[1], HANDS[1] + "/input/grip/pose"},
+                    {haptics[0], HANDS[0] + "/output/haptic"}, {haptics[1], HANDS[1] + "/output/haptic"}};
             XrActionSuggestedBinding.Buffer suggested = XrActionSuggestedBinding.calloc(bindings.length, stack);
             for (int i = 0; i < bindings.length; i++) suggested.get(i).set((XrAction) bindings[i][0], path((String) bindings[i][1]));
             XrInteractionProfileSuggestedBinding profile = XrInteractionProfileSuggestedBinding.calloc(stack);
@@ -274,6 +280,22 @@ final class VRSessionXR implements VRProvider {
                 aimSpaces[hand] = actionSpace(aim[hand], stack);
                 gripSpaces[hand] = actionSpace(grip[hand], stack);
             }
+        }
+    }
+
+    /** Buzzes a controller: strength 0 to 1. */
+    public void haptic(int hand, long nanoseconds, float strength) {
+        if (!running || haptics[hand] == null) return;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            XrHapticActionInfo info = XrHapticActionInfo.calloc(stack);
+            info.type(XR10.XR_TYPE_HAPTIC_ACTION_INFO);
+            info.action(haptics[hand]);
+            XrHapticVibration vibration = XrHapticVibration.calloc(stack);
+            vibration.type(XR10.XR_TYPE_HAPTIC_VIBRATION);
+            vibration.duration(nanoseconds);
+            vibration.frequency(XR10.XR_FREQUENCY_UNSPECIFIED);
+            vibration.amplitude(strength);
+            log(XR10.xrApplyHapticFeedback(session, info, XrHapticBaseHeader.create(vibration.address())), "xrApplyHapticFeedback");
         }
     }
 

@@ -60,6 +60,7 @@ public final class LegacyLauncher {
         }
         GameClassLoader loader = new GameClassLoader(gameUrls.toArray(new URL[0]), LegacyLauncher.class.getClassLoader());
         if (glue != null) VR.setGameClassLoader(loader);
+        if (Boolean.getBoolean("questcraft.legacy.gamevr") && wantsVR()) useGameVR(loader);
         Thread.currentThread().setContextClassLoader(loader);
         Class<?> main = Class.forName(mainClass, false, loader);
         Method mainMethod = main.getMethod("main", String[].class);
@@ -86,6 +87,28 @@ public final class LegacyLauncher {
                     "--height", String.valueOf(Presenter.windowSize().height)};
         }
         mainMethod.invoke(null, (Object) gameArgs);
+    }
+
+    /**
+     * A game with VR of its own (ReVenture) gets the headset through reventure/xr.jar. A jar from before the game could
+     * take another headset has no VRRuntime, and plays on the screen.
+     */
+    private static void useGameVR(GameClassLoader loader) throws IOException {
+        if (loader.findResource("net/minecraft/client/vr/VRRuntime.class") == null) {
+            System.out.println("QuestCraft legacy launcher: this reventure.jar is too old for VR, using the screen");
+            return;
+        }
+        File file = new File(System.getProperty("java.io.tmpdir"), "reventure-xr.jar");
+        try (InputStream in = LegacyLauncher.class.getResourceAsStream("/reventure/xr.jar")) {
+            if (in == null) throw new IOException("the launcher has no reventure/xr.jar");
+            try (OutputStream out = new FileOutputStream(file)) {
+                out.write(GameClassLoader.readAll(in));
+            }
+        }
+        loader.addURL(file.toURI().toURL());
+        System.setProperty("reventure.vr", "true");
+        System.setProperty("reventure.vr.runtime", "questcraft.reventure.QuestRuntime");
+        System.setProperty("questcraft.legacy.gamevr.state", "pending");
     }
 
     /** The static File field of the game's Minecraft class holds its folder (it is ~/.minecraft when unset). */

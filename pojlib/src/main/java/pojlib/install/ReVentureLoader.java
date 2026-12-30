@@ -102,6 +102,8 @@ public final class ReVentureLoader {
         args.add("-Dquestcraft.legacy.main=net.minecraft.client.main.Main");
         // 1.10.2 needs all of the launcher's arguments, among them --accessToken and --assetIndex
         args.add("-Dquestcraft.legacy.forwardargs=true");
+        // ReVenture's own VR, on the headset's OpenXR
+        args.add("-Dquestcraft.legacy.gamevr=true");
         return args.toArray(new String[0]);
     }
 }
