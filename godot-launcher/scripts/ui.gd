@@ -37,6 +37,7 @@ var _poll := Callable()
 var _saw_working := false
 var _loaders: Array = []
 var _logged_in := false
+var _auto_boot_checked := false   # only the first sign-in after the app opens may start the game by itself
 var _device_shown := false
 
 
@@ -60,7 +61,12 @@ func _ready() -> void:
 	# every fresh start of the app opens with the logo, but not the restart after a game (straight back to the menu)
 	if not Bridge.api_bool("returnedFromGame"):
 		show_logo("", 2.4)
-	_loaders = Bridge.api("modLoaders") as Array
+	# this build is for ReVenture only
+	_loaders = ["ReVenture"]
+	Config.last_loader = "ReVenture"
+	for inst in Bridge.api("listInstances") as Array:
+		if str(inst.get("name", "")) == Config.last_instance and str(inst.get("loader", "")) != "ReVenture":
+			Config.last_instance = ""
 	Bridge.api("refreshVersions")
 	if Config.memory_mb != "":
 		Bridge.api("setMemory", [Config.memory_mb])
@@ -398,6 +404,7 @@ func _poll_login() -> void:
 		if state.get("demo", false):
 			account_name += " (demo)"
 		show_home()
+		_auto_boot()
 		return
 	var message := str(state.get("message", ""))
 	if message != "" and not _device_shown:
@@ -427,6 +434,36 @@ func _show_device_code(message: String) -> void:
 
 
 # ---------------------------------------------------------------- main screen
+
+## Once a game has been started from here, opening the app goes straight back into it. Holding a grip while it says
+## "Starting Minecraft" keeps the launcher open. So does quitting the game, which comes back here.
+func _auto_boot() -> void:
+	if _auto_boot_checked:
+		return
+	_auto_boot_checked = true
+	if Config.last_instance == "" or Bridge.api_bool("returnedFromGame"):
+		return
+	show_logo("Starting Minecraft...\nHold a grip to open the launcher", 0.0)
+	for i in 30:
+		await get_tree().create_timer(0.1).timeout
+		if _grip_held():
+			hide_logo()
+			return
+	hide_logo()
+	_play_selected()
+
+
+func _grip_held() -> bool:
+	for hand in ["left_hand", "right_hand"]:
+		var tracker := XRServer.get_tracker(hand) as XRPositionalTracker
+		if tracker == null:
+			continue
+		for action in ["grip_click", "grip"]:
+			var value = tracker.get_input(action)
+			if value != null and float(value) > 0.6:
+				return true
+	return false
+
 
 func show_home() -> void:
 	_clear(0.0)
@@ -473,11 +510,6 @@ func show_home() -> void:
 	page.add_child(version_button)
 	version_button.pressed.connect(_open_version_menu.bind(version_button))
 
-	# which mod loader quick-play versions are made with (Fabric, NeoForge, Quilt, Forge); the version list follows it
-	var loader_button := _button("Loader: " + Config.last_loader, _cycle_loader, Vector2(330, 44))
-	loader_button.position = Vector2(26, H - 176)
-	loader_button.size = Vector2(330, 44)
-	page.add_child(loader_button)
 
 	var play := _button("Play", _play_selected, Vector2(340, 78))
 	play.add_theme_font_size_override("font_size", 38)
@@ -490,11 +522,6 @@ func show_home() -> void:
 	instances_button.position = Vector2(830, H - 116)
 	instances_button.size = Vector2(290, 52)
 	page.add_child(instances_button)
-	var mods_button := _button("Mods", _open_mods_for_selected, Vector2(290, 52), "search")
-	mods_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	mods_button.position = Vector2(830, H - 60)
-	mods_button.size = Vector2(290, 52)
-	page.add_child(mods_button)
 
 	var gear := _icon_button("gear", show_settings, 64)
 	gear.position = Vector2(W - 70, H - 100)
@@ -535,7 +562,7 @@ func _selection_label(instances: Array) -> String:
 
 
 func _supported_versions(loader: String) -> Array:
-	var v = Bridge.api("supportedVersions", [loader])
+	var v = ["1.10.2"]   # the only version ReVenture is, so no downloaded list is needed
 	return v if typeof(v) == TYPE_ARRAY else []
 
 
@@ -568,6 +595,8 @@ func _open_version_menu(anchor: Button) -> void:
 	for v in _supported_versions(Config.last_loader):
 		list.add_child(_button("%s  (%s)" % [v, Config.last_loader], _choose.bind(str(v), true), Vector2(0, 50)))
 	for inst in instances:
+		if str(inst.get("loader", "")) != "ReVenture":
+			continue
 		var iname := str(inst.get("name", ""))
 		list.add_child(_button("Instance: %s  (%s)" % [iname, inst.get("loader", "")], _choose.bind(iname, false), Vector2(0, 50)))
 	menu.position = Vector2(anchor.position.x, anchor.position.y - 330)
@@ -652,7 +681,6 @@ func _instance_row(inst: Dictionary) -> Control:
 	var vr := "  |  " + str(inst.get("vr")) if str(inst.get("vr", "Vivecraft")) != "Vivecraft" else ""
 	info.add_child(_label("%s  |  %s%s  |  %d mods" % [inst.get("version", "?"), inst.get("loader", "?"), vr, int(inst.get("mods", 0))], 20, TEXT_DIM))
 	row.add_child(_button("Play", start_play.bind(iname), Vector2(120, 54)))
-	row.add_child(_button("Mods", show_mods.bind(inst), Vector2(120, 54)))
 	var del := _button("Delete", Callable(), Vector2(130, 54))
 	var do_delete := func():
 		if del.text == "Delete":
