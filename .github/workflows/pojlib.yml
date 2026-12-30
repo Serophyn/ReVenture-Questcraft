@@ -28,13 +28,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install SDK parts
         run: sdkmanager "platforms;android-34" "build-tools;30.0.3" "ndk;26.1.10909125"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: bash ./gradlew --no-daemon testDebugUnitTest
       - name: Build AAR
-        run: ./gradlew --no-daemon assembleRelease
+        run: bash ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: Pojlib-release.aar
