@@ -39,6 +39,15 @@ jobs:
           dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$dir"
           unzip -q -j templates.tpz 'templates/android_*' 'templates/version.txt' -d "$dir"
+      # Without this plugin the Quest build cannot start OpenXR and opens as a flat screen
+      - name: Add the OpenXR Vendors plugin
+        run: |
+          curl -fsSL -o vendors.zip https://github.com/GodotVR/godot_openxr_vendors/releases/download/4.0.0-stable/godotopenxrvendorsaddon.zip
+          unzip -q vendors.zip -d vendors
+          mkdir -p godot-launcher/addons
+          cp -r vendors/asset/addons/godotopenxrvendors godot-launcher/addons/
+          sed -i 's|^xr_features/xr_mode=1$|xr_features/xr_mode=1\nxr_features/enable_meta_plugin=true|' godot-launcher/export_presets.cfg
+          grep -q '^xr_features/enable_meta_plugin=true' godot-launcher/export_presets.cfg
       - name: Build the APK
         shell: bash
         env:
