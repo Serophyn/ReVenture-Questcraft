@@ -11,15 +11,23 @@ import questcraft.legacy.vr.VRSessionXR;
  * ReVenture's headset on the Quest: its VRRuntime on the launcher's OpenXR session. Loaded by the game's class loader
  * (from the launcher's reventure/xr.jar), as the interface is the game's.
  */
-public final class QuestRuntime implements VRRuntime {
+public final class QuestRuntime implements VRRuntime, VRRuntime.Resizable {
     /** ReVenture tilts a non-wand controller's pose down by this much, as SteamVR's Touch pose points up */
     private static final float TILT = 40.0f;
 
-    private final VRSessionXR session = new VRSessionXR();
+    private VRSessionXR session;
+    private float startScale = 0.6f;
     private final VRFrame frame = new VRFrame();
     private int left, right;
 
     public void start(File gameDir) throws Exception {
+        // the swapchains are made at the headset's full size, and the game draws the part its slider chooses
+        try {
+            startScale = Float.parseFloat(System.getProperty("questcraft.legacy.vr.scale", "0.6"));
+        } catch (NumberFormatException ignored) {
+        }
+        System.setProperty("questcraft.legacy.vr.scale", "1.0");
+        session = new VRSessionXR();
         if (!session.start()) {
             System.setProperty("questcraft.legacy.gamevr.state", "failed");
             throw new IllegalStateException("OpenXR could not start, see above");
@@ -34,6 +42,18 @@ public final class QuestRuntime implements VRRuntime {
                 Thread.sleep(10);
             }
         }
+    }
+
+    public float defaultScale() {
+        return startScale;
+    }
+
+    public float maxScale() {
+        return 1.0f;
+    }
+
+    public void setEyeSize(int width, int height) {
+        session.setRenderSize(width, height);
     }
 
     public int width() {

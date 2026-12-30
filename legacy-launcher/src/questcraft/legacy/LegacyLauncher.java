@@ -94,7 +94,7 @@ public final class LegacyLauncher {
      * take another headset has no VRRuntime, and plays on the screen.
      */
     private static void useGameVR(GameClassLoader loader) throws IOException {
-        if (loader.findResource("net/minecraft/client/vr/VRRuntime.class") == null) {
+        if (loader.findResource("net/minecraft/client/vr/VRRuntime$Resizable.class") == null) {
             System.out.println("QuestCraft legacy launcher: this reventure.jar is too old for VR, using the screen");
             return;
         }

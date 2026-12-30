@@ -91,6 +91,8 @@ public final class VRSessionXR implements VRProvider {
     private final XrSwapchain[] swapchains = new XrSwapchain[2];
     private final int[][] images = new int[2][];
     private int width, height;
+    /** The part of each swapchain that is drawn: 0 is all of it */
+    private int renderWidth, renderHeight;
     private XrEventDataBuffer events;
     private XrView.Buffer views;
     private XrActionSet actionSet;
@@ -108,6 +110,12 @@ public final class VRSessionXR implements VRProvider {
 
     public int eyeHeight() {
         return height;
+    }
+
+    /** Draws the eyes smaller than the swapchains from now on: their textures are this size. */
+    public void setRenderSize(int width, int height) {
+        renderWidth = Math.min(width, this.width);
+        renderHeight = Math.min(height, this.height);
     }
 
     public boolean start() {
@@ -450,7 +458,8 @@ public final class VRSessionXR implements VRProvider {
                     wait.timeout(XR10.XR_INFINITE_DURATION);
                     log(XR10.xrWaitSwapchainImage(swapchains[eye], wait), "xrWaitSwapchainImage");
                     // a plain 2D image: the same copy for both eyes
-                    blit.copy(textures[eye], images[eye][index.get(0)], -1, width, height, false, 0, 0);
+                    blit.copy(textures[eye], images[eye][index.get(0)], -1, renderWidth > 0 ? renderWidth : width,
+                            renderHeight > 0 ? renderHeight : height, false, 0, 0);
                     log(XR10.xrReleaseSwapchainImage(swapchains[eye], XrSwapchainImageReleaseInfo.calloc(stack).type(XR10.XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO)),
                             "xrReleaseSwapchainImage");
                 }
@@ -464,7 +473,7 @@ public final class VRSessionXR implements VRProvider {
                         view.subImage().swapchain(swapchains[eye]);
                         view.subImage().imageArrayIndex(0);
                         view.subImage().imageRect().offset().set(0, 0);
-                        view.subImage().imageRect().extent().set(width, height);
+                        view.subImage().imageRect().extent().set(renderWidth > 0 ? renderWidth : width, renderHeight > 0 ? renderHeight : height);
                     }
                     XrCompositionLayerProjection projection = XrCompositionLayerProjection.calloc(stack);
                     projection.type(XR10.XR_TYPE_COMPOSITION_LAYER_PROJECTION);

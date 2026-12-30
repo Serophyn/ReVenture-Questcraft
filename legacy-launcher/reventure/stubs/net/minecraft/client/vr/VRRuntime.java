@@ -10,6 +10,20 @@ import java.io.File;
  */
 public interface VRRuntime
 {
+    /**
+     * A runtime whose eye pictures can be drawn at a chosen size, changed while playing. Its width() and height() are
+     * the headset's full (100%) size, and setEyeSize comes before the textures of that size.
+     */
+    interface Resizable
+    {
+        /* The part of the full size to start at, and the most it can go to */
+        float defaultScale();
+
+        float maxScale();
+
+        void setEyeSize(int width, int height);
+    }
+
     /** One controller as it is this frame. */
     final class Controller
     {
