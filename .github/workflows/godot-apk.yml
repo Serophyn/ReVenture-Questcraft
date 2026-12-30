@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build Pojlib
         working-directory: pojlib
-        run: ./gradlew --no-daemon assembleRelease
+        run: bash ./gradlew --no-daemon assembleRelease --stacktrace
       - name: Install Godot and its export templates
         run: |
           base=https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable
@@ -38,12 +38,19 @@ jobs:
           mkdir -p "$dir"
           unzip -q -j templates.tpz 'templates/android_*' 'templates/version.txt' -d "$dir"
       - name: Build the APK
+        shell: bash
         env:
           GODOT: ${{ env.HOME }}/godot/Godot_v${{ env.GODOT_VERSION }}-stable_linux.x86_64
         run: |
           export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          godot-launcher/build-apk.sh
+          bash godot-launcher/build-apk.sh 2>&1 | tee build-log.txt
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build-log.txt
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: QuestCraft-godot-apk
