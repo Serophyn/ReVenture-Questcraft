@@ -457,7 +457,7 @@ public final class LauncherApi {
     }
 
     /** What the progress screen says is being done, from work that runs inside a step (Horizon's preparing). */
-    static void setTask(String what) {
+    public static void setTask(String what) {
         task = what;
     }
 
