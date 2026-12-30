@@ -40,6 +40,7 @@ import pojlib.install.NeoForgeInstaller;
 import pojlib.install.NeoForgeMeta;
 import pojlib.install.QuiltMeta;
 import pojlib.install.RisugamiModLoader;
+import pojlib.install.ReVentureLoader;
 import pojlib.install.VersionInfo;
 import pojlib.util.Constants;
 import pojlib.util.FileUtil;
@@ -205,6 +206,12 @@ public class InstanceHandler {
             return null;
         }
 
+        if (loader == ModLoader.REVENTURE && !ReVentureLoader.VERSION.equals(minecraftVersion)) {
+            lastCreateError = "ReVenture is Minecraft " + ReVentureLoader.VERSION + ", not " + minecraftVersion;
+            Logger.getInstance().appendToLog(lastCreateError);
+            return null;
+        }
+
         if (loader == ModLoader.HORIZON && !HorizonInstaller.isAvailable(minecraftVersion)) {
             lastCreateError = "Horizon is Minecraft " + HorizonInstaller.VERSION + ", not " + minecraftVersion;
             Logger.getInstance().appendToLog(lastCreateError);
@@ -320,6 +327,12 @@ public class InstanceHandler {
                     instance.mainClass = RisugamiModLoader.LAUNCHER_MAIN;
                     instance.classpath = legacyLauncherClasspath(activity, gameDir, lwjgl);
                     instance.loaderJvmArgs = RisugamiModLoader.jvmArgs(minecraftVersionInfo, joinClasspath(client, libraries));
+                } else if (loader == ModLoader.REVENTURE) {
+                    // the player's own client jar, started by the legacy launcher
+                    String libraries = Installer.installLibraries(minecraftVersionInfo, gameDir).get();
+                    instance.mainClass = RisugamiModLoader.LAUNCHER_MAIN;
+                    instance.classpath = legacyLauncherClasspath(activity, gameDir, lwjgl);
+                    instance.loaderJvmArgs = ReVentureLoader.jvmArgs(minecraftVersionInfo, gameDir, libraries);
                 } else {
                     CompletableFuture<String> minecraftClasspath = Installer.installLibraries(minecraftVersionInfo, gameDir);
                     CompletableFuture<String> modLoaderClasspath = Installer.installLibraries(finalModLoaderVersionInfo, gameDir);
@@ -339,6 +352,7 @@ public class InstanceHandler {
             } catch (Exception e) {
                 e.printStackTrace();
                 if (loader == ModLoader.NEOFORGE || loader == ModLoader.FORGE || loader == ModLoader.VANILLA || loader == ModLoader.RISUGAMI
+                        || loader == ModLoader.REVENTURE
                         || loader == ModLoader.HORIZON) {
                     // an instance without a classpath can not be launched, so do not keep it around
                     Logger.getInstance().appendToLog("Could not create the instance: " + e.getMessage());

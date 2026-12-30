@@ -145,6 +145,10 @@ public final class LauncherApi {
             array.add(pojlib.install.RisugamiModLoader.hasVR(minecraftVersion) ? MinecraftInstances.Instance.VR : MinecraftInstances.Instance.SCREEN);
             return array.toString();
         }
+        if (ml == ModLoader.REVENTURE) {
+            array.add(MinecraftInstances.Instance.SCREEN);
+            return array.toString();
+        }
         if (ml == ModLoader.HORIZON) {
             // QuestCraft's own VR for it (its OpenXR core), or the game on a panel
             array.add(MinecraftInstances.Instance.VR);

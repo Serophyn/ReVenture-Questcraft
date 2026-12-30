@@ -129,7 +129,8 @@ public class MinecraftInstances {
          * Horizon (no Java).
          */
         public boolean usesVivecraft() {
-            return !usesVisor() && loader() != ModLoader.RISUGAMI && loader() != ModLoader.HORIZON;
+            return !usesVisor() && loader() != ModLoader.RISUGAMI && loader() != ModLoader.HORIZON
+                    && loader() != ModLoader.REVENTURE;
         }
 
         /** Horizon, a native program instead of Java: started by the launcher's HorizonActivity, see HorizonInstaller. */
@@ -146,6 +147,7 @@ public class MinecraftInstances {
         public String vrModName() {
             if (loader() == ModLoader.RISUGAMI) return pojlib.install.RisugamiModLoader.hasVR(versionName) ? VR : SCREEN;
             if (loader() == ModLoader.HORIZON) return horizonInVr() ? VR : SCREEN;
+            if (loader() == ModLoader.REVENTURE) return SCREEN;
             return usesVisor() ? "Visor" : "Vivecraft";
         }
 

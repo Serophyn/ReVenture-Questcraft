@@ -63,7 +63,13 @@ public enum ModLoader {
             Constants.PORT_RAW_URL + "/pojlib/mods-horizon.json",
             Constants.PORT_RAW_URL + "/pojlib/devmods-horizon.json",
             Constants.PORT_RAW_URL + "/pojlib/supportedVersions-horizon.json",
-            "horizon");
+            "horizon"),
+    // ReVenture: a 1.10.2 fork whose client jar the player puts on the headset, shown on a screen (see ReVentureLoader)
+    REVENTURE("reventure", "ReVenture",
+            Constants.PORT_RAW_URL + "/pojlib/mods-reventure.json",
+            Constants.PORT_RAW_URL + "/pojlib/devmods-reventure.json",
+            Constants.PORT_RAW_URL + "/pojlib/supportedVersions-reventure.json",
+            "reventure");
 
     /** Stored in instances.json and the Modrinth category of the loader itself: lower case. */
     public final String id;

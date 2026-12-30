@@ -735,7 +735,7 @@ func show_create() -> void:
 	var on_loader := func(l: String):
 		Config.last_loader = l
 		rebuild_versions.call(l)
-	var loader_sel := _choice_grid(_loaders, Config.last_loader, on_loader, maxi(_loaders.size(), 1), Vector2(170 if _loaders.size() <= 5 else 150, 50))
+	var loader_sel := _choice_grid(_loaders, Config.last_loader, on_loader, maxi(_loaders.size(), 1), Vector2(170 if _loaders.size() <= 5 else (150 if _loaders.size() == 6 else 124), 50))
 	loader_row.add_child(loader_sel)
 
 	body.add_child(_label("Minecraft version", 26))

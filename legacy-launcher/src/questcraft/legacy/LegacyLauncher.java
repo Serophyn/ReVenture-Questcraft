@@ -70,6 +70,14 @@ public final class LegacyLauncher {
             // before 1.6: main(username, session), the folder in a static field
             setGameDir(main, gameDir);
             gameArgs = new String[]{arguments.get("--username", "Player"), "-"};
+        } else if (Boolean.getBoolean("questcraft.legacy.forwardargs")) {
+            // 1.10.2 and the like: everything Pojlib passed, and the window size
+            List<String> all = new ArrayList<>(java.util.Arrays.asList(args));
+            all.add("--width");
+            all.add(String.valueOf(Presenter.windowSize().width));
+            all.add("--height");
+            all.add(String.valueOf(Presenter.windowSize().height));
+            gameArgs = all.toArray(new String[0]);
         } else {
             gameArgs = new String[]{"--username", arguments.get("--username", "Player"), "--session", "-",
                     "--version", arguments.get("--version", "legacy"), "--gameDir", gameDir.getPath(),

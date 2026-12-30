@@ -249,6 +249,11 @@ public class JREUtils {
             VersionInfo minecraft = MinecraftMeta.getVersionInfo(instance.versionName);
             String vivecraft = LegacyVivecraft.install(minecraft, Constants.USER_HOME, client);
             instance.classpath = InstanceHandler.joinClasspath(vivecraft, libraries, lwjgl);
+        } else if (instance.loader() == ModLoader.REVENTURE) {
+            // picks up a new reventure.jar or new libraries
+            VersionInfo minecraft = MinecraftMeta.getVersionInfo(instance.versionName);
+            instance.classpath = InstanceHandler.legacyLauncherClasspath(activity, Constants.USER_HOME, lwjgl);
+            instance.loaderJvmArgs = pojlib.install.ReVentureLoader.jvmArgs(minecraft, Constants.USER_HOME, libraries);
         } else if (instance.loader() == ModLoader.RISUGAMI) {
             // the client with ModLoader in it, the sounds where the old game looks for them and the launcher it starts from
             VersionInfo minecraft = MinecraftMeta.getVersionInfo(instance.versionName);
