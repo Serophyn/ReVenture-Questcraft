@@ -46,6 +46,11 @@ jobs:
         run: |
           export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          z=horizon-quest/dist/horizon-android.zip
+          if [ -f "$z" ] && ! unzip -tq "$z" >/dev/null 2>&1; then
+            echo "::warning::$z is not a valid zip, building without Horizon"
+            rm "$z"
+          fi
           bash godot-launcher/build-apk.sh 2>&1 | tee build-log.txt
       - uses: actions/upload-artifact@v4
         if: failure()
