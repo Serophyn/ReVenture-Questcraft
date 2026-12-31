@@ -48,6 +48,17 @@ jobs:
           cp -r vendors/asset/addons/godotopenxrvendors godot-launcher/addons/
           sed -i 's|^xr_features/xr_mode=1$|xr_features/xr_mode=1\nxr_features/enable_meta_plugin=true|' godot-launcher/export_presets.cfg
           grep -q '^xr_features/enable_meta_plugin=true' godot-launcher/export_presets.cfg
+      # The same key every time, so a new APK installs over the old one and keeps its files
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the repository secret ANDROID_KEYSTORE_BASE64 (Settings, Secrets and variables, Actions)"
+            exit 1
+          fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/questcraft.keystore"
+          echo "KEYSTORE=$RUNNER_TEMP/questcraft.keystore" >> "$GITHUB_ENV"
       - name: Build the APK
         shell: bash
         env:
