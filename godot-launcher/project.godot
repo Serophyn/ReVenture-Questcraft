@@ -6,7 +6,7 @@ config_version=5
 
 [application]
 
-config/name="QuestCraft"
+config/name="ReVenture"
 config/description="Minecraft ReVenture Launcher"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "Mobile")
