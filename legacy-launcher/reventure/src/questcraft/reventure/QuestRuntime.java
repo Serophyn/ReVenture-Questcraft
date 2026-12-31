@@ -146,8 +146,9 @@ public final class QuestRuntime implements VRRuntime, VRRuntime.Resizable {
     }
 
     public void haptic(int hand, int microseconds) {
-        // SteamVR's pulses are under 4 ms, too short to feel here: a longer one, as strong as the pulse was long
-        session.haptic(hand, 20_000_000L, Math.max(0.1f, Math.min(1.0f, microseconds / 3999.0f)));
+        // SteamVR's pulses are under 4 ms, too short to feel here: a much longer one, never faint
+        long millis = 40 + Math.min(3000, microseconds) / 40;
+        session.haptic(hand, millis * 1_000_000L, 0.4f + 0.6f * Math.min(1.0f, microseconds / 2500.0f));
     }
 
     public void submit() {

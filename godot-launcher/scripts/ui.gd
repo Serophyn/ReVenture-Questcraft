@@ -42,6 +42,9 @@ var _device_shown := false
 
 
 func _ready() -> void:
+	# Android only gives the microphone (for in-game voice chat) if the player is asked
+	if OS.get_name() == "Android":
+		OS.request_permission("android.permission.RECORD_AUDIO")
 	size = Vector2(W, H)
 	custom_minimum_size = Vector2(W, H)
 	_font = load("res://assets/fonts/Sunflower-Bold.ttf")

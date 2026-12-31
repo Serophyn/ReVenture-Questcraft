@@ -101,6 +101,7 @@ public final class VRSessionXR implements VRProvider {
     private final XrAction[] aim = new XrAction[2], grip = new XrAction[2];
     private boolean running, frameBegun;
     private final XrAction[] haptics = new XrAction[2];
+    private boolean buzzed;
     private long displayTime;
     private GlesBlit blit;
 
@@ -303,7 +304,12 @@ public final class VRSessionXR implements VRProvider {
             vibration.duration(nanoseconds);
             vibration.frequency(XR10.XR_FREQUENCY_UNSPECIFIED);
             vibration.amplitude(strength);
-            log(XR10.xrApplyHapticFeedback(session, info, XrHapticBaseHeader.create(vibration.address())), "xrApplyHapticFeedback");
+            int result = XR10.xrApplyHapticFeedback(session, info, XrHapticBaseHeader.create(vibration.address()));
+            log(result, "xrApplyHapticFeedback");
+            if (!buzzed) {
+                buzzed = true;
+                System.out.println("QuestCraft VR: first buzz, hand " + hand + ", XrResult " + result);
+            }
         }
     }
 
